@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тестовая комната вебинара</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1116;--panel:#171b22;--line:#262c36;--ink:#eef1f5;--mute:#8b94a3;--red:#e5372c;--acc:#2f7cf6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{display:flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:800;font-size:12px;padding:4px 9px;border-radius:4px}
+.live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+.viewers{color:var(--mute);font-size:13px;white-space:nowrap}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+@media(max-width:860px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
+.stage{position:relative;background:#000;display:flex;align-items:center;justify-content:center}
+.vbox{position:relative;width:100%;aspect-ratio:16/9;max-height:100%}
+#yt,.vbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.shield{position:absolute;inset:0;z-index:2}
+.cover{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;text-align:center;padding:20px}
+.cover b{font-size:44px;font-weight:800;letter-spacing:-.02em}
+.cover p{margin:0;color:var(--mute)}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:11px 18px;background:var(--acc);color:#fff;cursor:pointer;min-height:44px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.sound{position:absolute;z-index:4;left:16px;bottom:16px}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-height:0}
+.ch{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+#msgs{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.m b{font-weight:600;color:#9fc2ff;margin-right:6px}
+.m.mod b{color:#ffb547}.m.me b{color:#7ee2a8}
+.m.mod{background:#2a2414;border-radius:6px;padding:6px 8px}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+input,textarea{font:16px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+form input{flex:1}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(640px,94vw);padding:22px}
+dialog::backdrop{background:#000a}
+dialog label{display:block;font-weight:600;margin:14px 0 6px}
+dialog small{color:var(--mute);display:block;margin-top:4px}
+dialog textarea{height:170px;font-size:14px}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.gear{background:transparent;color:var(--mute);border:1px solid var(--line);padding:6px 10px;min-height:32px}
+</style>
+</head>
+<body>
+<header>
+  <span class="live" id="badge" hidden><i></i>В ЭФИРЕ</span>
+  <h1 id="title">Вебинар</h1>
+  <span class="viewers" id="viewers"></span>
+  <button class="gear" id="gear" type="button">Настройки</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="vbox">
+      <div id="yt"></div>
+      <div class="shield"></div>
+      <div class="cover" id="cover"><p>Загрузка…</p></div>
+      <button class="sound" id="sound" type="button" hidden>Включить звук</button>
+    </div>
+  </section>
+  <aside>
+    <div class="ch">Чат</div>
+    <div id="msgs"></div>
+    <form id="send"><input id="txt" placeholder="Написать в чат" autocomplete="off"><button type="submit">Отпр.</button></form>
+  </aside>
+</main>
+
+<dialog id="setup">
+  <h2 style="margin:0">Настройки комнаты</h2>
+  <small>Хранятся только в этом браузере.</small>
+  <label for="f-title">Название</label>
+  <input id="f-title">
+  <label for="f-url">Ссылка на YouTube-видео</label>
+  <input id="f-url" placeholder="https://www.youtube.com/watch?v=...">
+  <small>Видео можно сделать «Доступ по ссылке», встраивание должно быть разрешено.</small>
+  <label for="f-start">Начало «эфира» (время на этом компьютере)</label>
+  <input id="f-start" type="datetime-local" step="1">
+  <label for="f-v">Зрителей на пике</label>
+  <input id="f-v" type="number" min="0">
+  <label for="f-chat">Сценарий чата</label>
+  <textarea id="f-chat"></textarea>
+  <small>По строке на сообщение: время от начала видео, имя, двоеточие, текст. Например «17:01 Дина: 8 сынып». Перед именем можно поставить «*», тогда это модератор.</small>
+  <div class="row">
+    <button class="ghost" type="button" id="now">Старт через 1 минуту</button>
+    <button type="button" id="save">Сохранить</button>
+  </div>
+</dialog>
+
+<script>
+{
+const KEY='webinar-test-v1';
+const demo={title:'Тестовый эфир',url:'',start:'',peak:240,chat:
+`0:05 Айгүл: Сәлеметсіз бе!
+0:12 Дина: Кеш жарық
+0:30 *Модератор: Напишите в чат свой предмет и город
+0:41 Дина: Биология, Алматы
+0:55 Манат: Информатика, Шымкент
+1:20 Гүлнұр: Дыбыс шығып тұр
+2:05 Айгүл: Керемет!
+2:40 Манат: Қалай тіркелуге болады?
+3:10 *Модератор: Манат, ссылку дадим в конце эфира`};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg;
+try{cfg=Object.assign({},demo,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){cfg=Object.assign({},demo)}
+
+const vid=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:'')};
+const secs=t=>t.split(':').reduce((a,b)=>a*60+(+b),0);
+const parse=txt=>txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+  const m=l.match(/^(\d{1,2}(?::\d{1,2}){1,2})\s+(\*)?([^:]+):\s*(.*)$/);
+  return m?{t:secs(m[1]),mod:!!m[2],name:m[3].trim(),text:m[4]}:null}).filter(Boolean).sort((a,b)=>a.t-b.t);
+
+let script=parse(cfg.chat),shown=0,player=null,dur=0,ready=false;
+const startMs=()=>cfg.start?new Date(cfg.start).getTime():NaN;
+const elapsed=()=>(Date.now()-startMs())/1000;
+
+function addMsg(name,text,cls){
+  const box=$('msgs'),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const d=document.createElement('div');d.className='m '+(cls||'');
+  d.innerHTML='<b>'+esc(name)+'</b>'+esc(text);box.appendChild(d);
+  if(near)box.scrollTop=box.scrollHeight;
+}
+function catchUp(){
+  const e=elapsed();
+  if(shown===0){while(shown<script.length&&script[shown].t<=e-120)shown++}
+  while(shown<script.length&&script[shown].t<=e){const s=script[shown++];addMsg(s.name,s.text,s.mod?'mod':'')}
+}
+function viewers(e){
+  const p=+cfg.peak||0;if(!p)return '';
+  const ramp=Math.min(1,e/600),tail=dur&&e>dur*.75?1-(e-dur*.75)/(dur*.25)*.35:1;
+  const n=Math.round(p*ramp*tail*(0.97+0.03*Math.sin(e/37)));
+  return Math.max(1,n)+' смотрят';
+}
+function cover(html){$('cover').innerHTML=html;$('cover').hidden=!html}
+function fmt(s){s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')}
+
+function tick(){
+  $('title').textContent=cfg.title||'Вебинар';
+  if(!vid(cfg.url)||isNaN(startMs())){cover('<p>Укажи видео и время старта в настройках.</p>');$('badge').hidden=true;return}
+  const e=elapsed();
+  if(e<0){cover('<p>Эфир начнётся через</p><b>'+fmt(-e)+'</b>');$('badge').hidden=true;$('viewers').textContent='';if(ready&&player.getPlayerState()===1)player.pauseVideo();return}
+  if(dur&&e>=dur){cover('<b>Эфир завершён</b><p>Спасибо, что были с нами</p>');$('badge').hidden=true;$('viewers').textContent='';try{player.stopVideo()}catch(_){}return}
+  $('badge').hidden=false;$('viewers').textContent=viewers(e);catchUp();
+  if(!ready)return;
+  cover('');
+  const st=player.getPlayerState();
+  if(st!==1&&st!==3){player.seekTo(e,true);player.playVideo()}
+  else if(Math.abs(player.getCurrentTime()-e)>3)player.seekTo(e,true);
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+  const id=vid(cfg.url);if(!id)return;
+  player=new YT.Player('yt',{videoId:id,playerVars:{autoplay:1,mute:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,modestbranding:1,playsinline:1,start:Math.max(0,Math.floor(elapsed()))},
+    events:{onReady:()=>{ready=true;dur=player.getDuration()||0;player.mute();$('sound').hidden=false;tick()},
+      onStateChange:()=>{if(!dur)dur=player.getDuration()||0},
+      onError:ev=>cover('<p>YouTube не дал проиграть видео (код '+ev.data+'). Проверь, что встраивание разрешено, и открой страницу через http-сервер, а не как файл.</p>')}});
+};
+
+$('sound').onclick=()=>{if(player){player.unMute();player.setVolume(100);player.playVideo()}$('sound').hidden=true};
+$('send').onsubmit=ev=>{ev.preventDefault();const t=$('txt').value.trim();if(t){addMsg('Вы',t,'me');$('txt').value=''}};
+
+const dlg=$('setup');
+const pad=n=>String(n).padStart(2,'0');
+const local=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+function openSetup(){$('f-title').value=cfg.title;$('f-url').value=cfg.url;$('f-start').value=cfg.start;$('f-v').value=cfg.peak;$('f-chat').value=cfg.chat;dlg.showModal()}
+$('gear').onclick=openSetup;
+$('now').onclick=()=>{$('f-start').value=local(new Date(Date.now()+60000))};
+$('save').onclick=()=>{
+  cfg={title:$('f-title').value.trim(),url:$('f-url').value.trim(),start:$('f-start').value,peak:$('f-v').value,chat:$('f-chat').value};
+  try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}
+  location.reload();
+};
+
+if(!vid(cfg.url))openSetup();
+else{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
+tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
